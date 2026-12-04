@@ -6,6 +6,8 @@ DEFAULT_ADMIN_URL = ""
 
 CONF_ADMIN_URL = "admin_url"
 CONF_TOKEN = "token"
+# Optional source name to pin the week sensor to (empty = follow the select).
+CONF_WEEK_SOURCE = "week_source"
 
 # Update cadence for the sources/status sensor.
 DEFAULT_SCAN_INTERVAL = 1800  # 30 min

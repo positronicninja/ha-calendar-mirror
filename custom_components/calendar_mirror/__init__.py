@@ -16,6 +16,7 @@ from .const import (
     ATTR_URL,
     CONF_ADMIN_URL,
     CONF_TOKEN,
+    CONF_WEEK_SOURCE,
     DOMAIN,
     SCAN_INTERVAL,
     SERVICE_DELETE,
@@ -34,7 +35,7 @@ PLATFORMS = [Platform.SENSOR, Platform.SELECT]
 class CalendarMirrorCoordinator(DataUpdateCoordinator):
     """Fetch calendar mirror state from the admin API."""
 
-    def __init__(self, hass: HomeAssistant, admin_url: str, token: str, scan_interval: int):
+    def __init__(self, hass: HomeAssistant, admin_url: str, token: str, scan_interval: int, week_source: str = ""):
         super().__init__(
             hass,
             _LOGGER,
@@ -46,6 +47,9 @@ class CalendarMirrorCoordinator(DataUpdateCoordinator):
         self.sources = []
         self.source_names = []
         self.selected_source = DEFAULT_SOURCE
+        # If set (options flow), the week sensor is pinned to this source rather
+        # than following the select. Empty means follow the select.
+        self.week_source = week_source
         self._week_cache = []
 
     async def _async_update_data(self):
@@ -68,7 +72,8 @@ class CalendarMirrorCoordinator(DataUpdateCoordinator):
     async def _get_week(self):
         session = aiohttp_client.async_get_clientsession(self.hass)
         headers = {"Authorization": f"Bearer {self.token}"}
-        url = f"{self.admin_url}{API_WEEK.format(name=urllib.parse.quote(self.selected_source))}"
+        source = self.week_source or self.selected_source
+        url = f"{self.admin_url}{API_WEEK.format(name=urllib.parse.quote(source))}"
         try:
             async with session.get(url, headers=headers, timeout=10) as resp:
                 if resp.status != 200:
@@ -129,6 +134,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         entry.data[CONF_ADMIN_URL],
         entry.data[CONF_TOKEN],
         entry.data.get(SCAN_INTERVAL, 1800),
+        week_source=(entry.options or entry.data).get(CONF_WEEK_SOURCE, ""),
     )
     await coordinator.async_config_entry_first_refresh()
     hass.data[DOMAIN][entry.entry_id] = coordinator

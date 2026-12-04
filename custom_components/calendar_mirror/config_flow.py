@@ -12,6 +12,7 @@ from homeassistant.const import CONF_URL
 from .const import (
     CONF_ADMIN_URL,
     CONF_TOKEN,
+    CONF_WEEK_SOURCE,
     DEFAULT_ADMIN_URL,
     DEFAULT_SCAN_INTERVAL,
     DOMAIN,
@@ -78,4 +79,25 @@ class CalendarMirrorConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 }
             ),
             errors=errors,
+        )
+
+    @staticmethod
+    def async_get_options_flow(config_entry):
+        return CalendarMirrorOptionsFlow(config_entry)
+
+
+class CalendarMirrorOptionsFlow(config_entries.OptionsFlow):
+    """Options flow for Calendar Mirror (pin the week source)."""
+
+    async def async_step_init(self, user_input=None):
+        if user_input is not None:
+            return self.async_create_entry(data=user_input)
+        current = self.config_entry.options.get(CONF_WEEK_SOURCE, "")
+        return self.async_show_form(
+            step_id="init",
+            data_schema=vol.Schema(
+                {
+                    vol.Optional(CONF_WEEK_SOURCE, default=current): str,
+                }
+            ),
         )
