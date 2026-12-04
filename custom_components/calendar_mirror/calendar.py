@@ -91,10 +91,15 @@ class CalendarMirrorCalendar(CalendarEntity):
                     start_dt = datetime.datetime.fromisoformat(start)
                 except ValueError:
                     continue
+                # HA requires tz-aware datetimes; default naive times to UTC.
+                if start_dt.tzinfo is None:
+                    start_dt = start_dt.replace(tzinfo=datetime.timezone.utc)
                 end_dt = None
                 if end:
                     try:
                         end_dt = datetime.datetime.fromisoformat(end)
+                        if end_dt.tzinfo is None:
+                            end_dt = end_dt.replace(tzinfo=datetime.timezone.utc)
                     except ValueError:
                         end_dt = None
             events.append(
