@@ -26,6 +26,7 @@ from .const import (
     API_CALENDARS,
     API_WEEK,
     DEFAULT_SOURCE,
+    DEFAULT_PINNED_WEEK_SOURCE,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -51,6 +52,8 @@ class CalendarMirrorCoordinator(DataUpdateCoordinator):
         # than following the select. Empty means follow the select.
         self.week_source = week_source
         self._week_cache = []
+        # Dedicated cache for the separate pinned-week sensor (RJ).
+        self._pinned_week_cache = []
 
     async def _async_update_data(self):
         session = aiohttp_client.async_get_clientsession(self.hass)
@@ -65,14 +68,15 @@ class CalendarMirrorCoordinator(DataUpdateCoordinator):
         self.source_names = [s["name"] for s in self.sources]
         if self.selected_source not in self.source_names and self.source_names:
             self.selected_source = self.source_names[0]
-        # Refresh the week list for the selected source.
-        self._week_cache = await self._get_week()
+        # Refresh the week list for the selected source and the dedicated pinned
+        # (RJ) source.
+        self._week_cache = await self._get_week_for(self.week_source or self.selected_source)
+        self._pinned_week_cache = await self._get_week_for(DEFAULT_PINNED_WEEK_SOURCE)
         return self.sources
 
-    async def _get_week(self):
+    async def _get_week_for(self, source):
         session = aiohttp_client.async_get_clientsession(self.hass)
         headers = {"Authorization": f"Bearer {self.token}"}
-        source = self.week_source or self.selected_source
         url = f"{self.admin_url}{API_WEEK.format(name=urllib.parse.quote(source))}"
         try:
             async with session.get(url, headers=headers, timeout=10) as resp:
