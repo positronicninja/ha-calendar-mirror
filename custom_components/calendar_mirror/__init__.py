@@ -1,5 +1,6 @@
 """Calendar Mirror integration."""
 import logging
+import urllib.parse
 from datetime import timedelta
 
 from homeassistant.config_entries import ConfigEntry
@@ -67,7 +68,7 @@ class CalendarMirrorCoordinator(DataUpdateCoordinator):
     async def _get_week(self):
         session = aiohttp_client.async_get_clientsession(self.hass)
         headers = {"Authorization": f"Bearer {self.token}"}
-        url = f"{self.admin_url}{API_WEEK.format(name=self.selected_source)}"
+        url = f"{self.admin_url}{API_WEEK.format(name=urllib.parse.quote(self.selected_source))}"
         try:
             async with session.get(url, headers=headers, timeout=10) as resp:
                 if resp.status != 200:
@@ -96,7 +97,7 @@ class CalendarMirrorCoordinator(DataUpdateCoordinator):
         session = aiohttp_client.async_get_clientsession(self.hass)
         headers = {"Authorization": f"Bearer {self.token}"}
         async with session.delete(
-            f"{self.admin_url}{API_CALENDARS}/{name}", headers=headers, timeout=10
+            f"{self.admin_url}{API_CALENDARS}/{urllib.parse.quote(name)}", headers=headers, timeout=10
         ) as resp:
             if resp.status != 200:
                 raise ServiceValidationError(f"delete failed: {resp.status}")
@@ -111,7 +112,7 @@ class CalendarMirrorCoordinator(DataUpdateCoordinator):
         if cadence_hours is not None:
             payload["cadence_hours"] = int(cadence_hours)
         async with session.put(
-            f"{self.admin_url}{API_CALENDARS}/{name}",
+            f"{self.admin_url}{API_CALENDARS}/{urllib.parse.quote(name)}",
             json=payload,
             headers=headers,
             timeout=10,
