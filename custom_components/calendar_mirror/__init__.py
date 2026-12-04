@@ -30,7 +30,7 @@ from .const import (
 )
 
 _LOGGER = logging.getLogger(__name__)
-PLATFORMS = [Platform.SENSOR, Platform.SELECT]
+PLATFORMS = [Platform.SENSOR, Platform.SELECT, Platform.CALENDAR]
 
 
 class CalendarMirrorCoordinator(DataUpdateCoordinator):
