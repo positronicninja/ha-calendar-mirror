@@ -1,0 +1,13 @@
+{
+  "domain": "calendar_mirror",
+  "name": "Calendar Mirror",
+  "version": "1.0.0",
+  "requirements": [],
+  "dependencies": [],
+  "codeowners": ["@positronicninja"],
+  "config_flow": true,
+  "iot_class": "cloud_polling",
+  "documentation": "https://github.com/positronicninja/ha-calendar-mirror",
+  "issue_tracker": "https://github.com/positronicninja/ha-calendar-mirror/issues",
+  "integration_type": "service"
+}

@@ -1,0 +1,10 @@
+{
+  "name": "Calendar Mirror",
+  "render_inactive": false,
+  "homeassistant": "2026.11.0",
+  "domain": "calendar_mirror",
+  "description": "Mirror webcal/ICS calendars locally and surface them in Home Assistant via a config-flow integration with sensors and services.",
+  "content_in_root": false,
+  "country": ["US", "CA"],
+  "categories": ["integration"]
+}
