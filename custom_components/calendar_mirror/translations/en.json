@@ -1,0 +1,19 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Calendar Mirror",
+        "description": "Enter the admin URL and token of your calendar-mirror service.",
+        "data": {
+          "admin_url": "Admin URL",
+          "token": "Admin token",
+          "scan_interval": "Scan interval (seconds)"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Could not reach the admin endpoint. Check the URL, that Home Assistant can reach it (e.g. it is on your Tailscale network), and that the service is running.",
+      "invalid_auth": "The admin token was rejected by the server. Check the token is correct."
+    }
+  }
+}

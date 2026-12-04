@@ -1,7 +1,7 @@
 {
   "domain": "calendar_mirror",
   "name": "Calendar Mirror",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "requirements": [],
   "dependencies": [],
   "codeowners": ["@positronicninja"],

@@ -5,6 +5,7 @@ from homeassistant import config_entries
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResult
 from homeassistant.helpers import aiohttp_client
+from homeassistant.const import CONF_URL
 
 from .const import (
     CONF_ADMIN_URL,
@@ -17,15 +18,26 @@ from .const import (
 )
 
 
-async def _validate(hass: HomeAssistant, admin_url: str, token: str) -> bool:
-    """Check the admin token works before committing the entry."""
+async def _validate(hass: HomeAssistant, admin_url: str, token: str) -> tuple[bool, str | None]:
+    """Check the admin token works before committing the entry.
+
+    Returns (ok, error_key). error_key is None on success.
+    """
     session = aiohttp_client.async_get_clientsession(hass)
-    headers = {"Authorization": f"Bearer {token}"}
+    headers = {"Authorization": f"Bearer {token.strip()}"}
     try:
-        async with session.get(f"{admin_url.rstrip('/')}{API_CALENDARS}", headers=headers, timeout=10) as resp:
-            return resp.status == 200
+        async with session.get(
+            f"{admin_url.rstrip('/')}{API_CALENDARS}",
+            headers=headers,
+            timeout=10,
+        ) as resp:
+            if resp.status == 200:
+                return True, None
+            if resp.status == 401:
+                return False, "invalid_auth"
+            return False, "cannot_connect"
     except Exception:
-        return False
+        return False, "cannot_connect"
 
 
 class CalendarMirrorConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
@@ -36,13 +48,15 @@ class CalendarMirrorConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     async def async_step_user(self, user_input=None) -> FlowResult:
         errors = {}
         if user_input is not None:
-            if await _validate(
+            ok, error = await _validate(
                 self.hass,
                 user_input[CONF_ADMIN_URL],
                 user_input[CONF_TOKEN],
-            ):
+            )
+            if ok:
+                user_input[CONF_TOKEN] = user_input[CONF_TOKEN].strip()
                 return self.async_create_entry(title="Calendar Mirror", data=user_input)
-            errors["base"] = "cannot_connect"
+            errors["base"] = error or "cannot_connect"
 
         return self.async_show_form(
             step_id="user",
