@@ -73,22 +73,35 @@ class CalendarMirrorCalendar(CalendarEntity):
             end = e.get("end")
             if not start:
                 continue
-            try:
-                start_dt = datetime.datetime.fromisoformat(start)
-            except ValueError:
-                continue
-            end_dt = None
-            if end:
+            all_day = bool(e.get("all_day"))
+            if all_day:
+                # All-day events use date objects; HA infers all-day from this.
                 try:
-                    end_dt = datetime.datetime.fromisoformat(end)
+                    start_dt = datetime.date.fromisoformat(start[:10])
                 except ValueError:
-                    end_dt = None
+                    continue
+                end_dt = None
+                if end:
+                    try:
+                        end_dt = datetime.date.fromisoformat(end[:10])
+                    except ValueError:
+                        end_dt = None
+            else:
+                try:
+                    start_dt = datetime.datetime.fromisoformat(start)
+                except ValueError:
+                    continue
+                end_dt = None
+                if end:
+                    try:
+                        end_dt = datetime.datetime.fromisoformat(end)
+                    except ValueError:
+                        end_dt = None
             events.append(
                 CalendarEvent(
                     summary=e.get("summary", ""),
                     start=start_dt,
                     end=end_dt or start_dt,
-                    all_day=bool(e.get("all_day")),
                 )
             )
         return events
