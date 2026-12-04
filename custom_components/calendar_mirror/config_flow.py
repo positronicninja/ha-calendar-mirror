@@ -1,4 +1,6 @@
 """Config flow for Calendar Mirror."""
+import logging
+
 import voluptuous as vol
 
 from homeassistant import config_entries
@@ -17,6 +19,8 @@ from .const import (
     API_CALENDARS,
 )
 
+_LOGGER = logging.getLogger(__name__)
+
 
 async def _validate(hass: HomeAssistant, admin_url: str, token: str) -> tuple[bool, str | None]:
     """Check the admin token works before committing the entry.
@@ -25,18 +29,17 @@ async def _validate(hass: HomeAssistant, admin_url: str, token: str) -> tuple[bo
     """
     session = aiohttp_client.async_get_clientsession(hass)
     headers = {"Authorization": f"Bearer {token.strip()}"}
+    url = f"{admin_url.rstrip('/')}{API_CALENDARS}"
     try:
-        async with session.get(
-            f"{admin_url.rstrip('/')}{API_CALENDARS}",
-            headers=headers,
-            timeout=10,
-        ) as resp:
+        async with session.get(url, headers=headers, timeout=10) as resp:
+            _LOGGER.debug("calendar_mirror validate %s -> HTTP %s", url, resp.status)
             if resp.status == 200:
                 return True, None
             if resp.status == 401:
                 return False, "invalid_auth"
             return False, "cannot_connect"
-    except Exception:
+    except Exception as err:  # noqa: BLE001 - surface every failure mode
+        _LOGGER.error("calendar_mirror validate failed for %s: %s", url, err)
         return False, "cannot_connect"
 
 
@@ -57,6 +60,11 @@ class CalendarMirrorConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 user_input[CONF_TOKEN] = user_input[CONF_TOKEN].strip()
                 return self.async_create_entry(title="Calendar Mirror", data=user_input)
             errors["base"] = error or "cannot_connect"
+            _LOGGER.error(
+                "calendar_mirror config flow failed (url=%s): %s",
+                user_input.get(CONF_ADMIN_URL),
+                errors["base"],
+            )
 
         return self.async_show_form(
             step_id="user",
