@@ -45,6 +45,13 @@ class CalendarMirrorCalendar(CalendarEntity):
             "manufacturer": "homelab",
         }
 
+    @property
+    def event(self):
+        """The current/next event; required by CalendarEntity state write."""
+        # We serve a read-only mirror; returning None means "no current event"
+        # and lets HA write a valid (empty) state.
+        return None
+
     async def async_get_events(self, hass, start_date, end_date):
         session = aiohttp_client.async_get_clientsession(hass)
         headers = {"Authorization": f"Bearer {self._coordinator.token}"}
