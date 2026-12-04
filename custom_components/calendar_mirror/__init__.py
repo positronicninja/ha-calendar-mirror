@@ -19,6 +19,7 @@ from .const import (
     SCAN_INTERVAL,
     SERVICE_DELETE,
     SERVICE_SET_SOURCE,
+    SERVICE_UPDATE,
     SERVICE_UPSERT,
     API_CALENDARS,
     API_WEEK,
@@ -101,6 +102,24 @@ class CalendarMirrorCoordinator(DataUpdateCoordinator):
                 raise ServiceValidationError(f"delete failed: {resp.status}")
         await self.async_refresh()
 
+    async def update(self, name, url=None, cadence_hours=None):
+        session = aiohttp_client.async_get_clientsession(self.hass)
+        headers = {"Authorization": f"Bearer {self.token}"}
+        payload = {}
+        if url is not None:
+            payload["url"] = url
+        if cadence_hours is not None:
+            payload["cadence_hours"] = int(cadence_hours)
+        async with session.put(
+            f"{self.admin_url}{API_CALENDARS}/{name}",
+            json=payload,
+            headers=headers,
+            timeout=10,
+        ) as resp:
+            if resp.status != 200:
+                raise ServiceValidationError(f"update failed: {resp.status}")
+        await self.async_refresh()
+
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     hass.data.setdefault(DOMAIN, {})
@@ -125,6 +144,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     async def _delete(call: ServiceCall):
         await coordinator.delete(call.data[ATTR_NAME])
 
+    async def _update(call: ServiceCall):
+        await coordinator.update(
+            call.data[ATTR_NAME],
+            url=call.data.get(ATTR_URL),
+            cadence_hours=call.data.get(ATTR_CADENCE_HOURS),
+        )
+
     async def _set_source(call: ServiceCall):
         name = call.data[ATTR_NAME]
         if name not in coordinator.source_names:
@@ -133,6 +159,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         await coordinator.async_request_refresh()
 
     hass.services.async_register(DOMAIN, SERVICE_UPSERT, _upsert)
+    hass.services.async_register(DOMAIN, SERVICE_UPDATE, _update)
     hass.services.async_register(DOMAIN, SERVICE_DELETE, _delete)
     hass.services.async_register(DOMAIN, SERVICE_SET_SOURCE, _set_source)
 

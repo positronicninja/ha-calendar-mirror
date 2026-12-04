@@ -18,6 +18,7 @@ API_WEEK = "/api/calendars/{name}/week"
 
 # Services.
 SERVICE_UPSERT = "upsert"
+SERVICE_UPDATE = "update"
 SERVICE_DELETE = "delete"
 SERVICE_SET_SOURCE = "set_source"
 
